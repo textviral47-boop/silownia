@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Siłownia – trening i progres</title>
+<meta name="claude:search" content="Minimalistyczna aplikacja do treningu na siłowni w stylu liquid glass. Zapisujesz serie, wybierasz ćwiczenia z dużej bazy dla każdej partii mięśni, a w postępach dostajesz wykres i podpowiedź, czy zwiększyć ciężar (reguła progresji oraz analiza AI). Dziennik treningowy, tracker siłowy.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff6a1a">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Siłownia">
+<style>
+:root{--t:#14171c;--m:#5f6672;--ac:#ff6a1a;--ax:#fff;--g:rgba(255,255,255,.55);--gb:rgba(255,255,255,.75);--sh:0 8px 32px rgba(40,50,90,.12);--b1:#e8edfb;--b2:#fde3d2;--b3:#d6f1ea;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--t:#f2f4f7;--m:#9aa3b0;--ac:#ff8a3d;--ax:#1a1006;--g:rgba(34,38,50,.5);--gb:rgba(255,255,255,.13);--sh:0 8px 32px rgba(0,0,0,.4);--b1:#0a0c11;--b2:#2e1809;--b3:#0b2528;color-scheme:dark}}
+:root[data-theme="dark"]{--t:#f2f4f7;--m:#9aa3b0;--ac:#ff8a3d;--ax:#1a1006;--g:rgba(34,38,50,.5);--gb:rgba(255,255,255,.13);--sh:0 8px 32px rgba(0,0,0,.4);--b1:#0a0c11;--b2:#2e1809;--b3:#0b2528;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--b1)}
+body{margin:0;color:var(--t);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60% 40% at 12% 8%,var(--b2),transparent 70%),radial-gradient(55% 40% at 92% 88%,var(--b3),transparent 70%),radial-gradient(50% 35% at 88% 14%,rgba(120,110,255,.2),transparent 70%)}
+main{max-width:520px;margin:0 auto;padding:18px 16px 120px}
+h1{font-size:30px;letter-spacing:-.02em;margin:0}
+.top{display:flex;justify-content:space-between;align-items:baseline;margin:6px 2px 16px}
+.glass{background:var(--g);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:1px solid var(--gb);border-radius:26px;box-shadow:var(--sh),inset 0 1px 0 rgba(255,255,255,.35)}
+.pad{padding:18px;margin-bottom:14px}
+.mut{color:var(--m);font-size:14px}
+.lbl{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--m);font-weight:600}
+.exn{font-size:23px;font-weight:700;letter-spacing:-.01em;margin:4px 0 6px;line-height:1.2}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+.lnk{color:var(--ac);font-weight:600;font-size:15px}
+.pri{display:block;width:100%;padding:16px;border-radius:20px;font-size:17px;font-weight:700;background:var(--ac);color:var(--ax);box-shadow:0 8px 22px rgba(255,106,26,.32)}
+.sec{display:block;width:100%;padding:14px;border-radius:20px;font-weight:600;margin-top:4px}
+.sg{margin-bottom:14px}
+.step{display:flex;align-items:center;gap:6px;margin-top:6px}
+.step input{flex:1;min-width:0;text-align:center;font-size:32px;font-weight:700;background:none;border:0;color:var(--t);outline:0;padding:0;font-family:inherit}
+.rb{width:48px;height:48px;border-radius:50%;font-size:24px;line-height:1;background:var(--g);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--gb)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{white-space:nowrap;padding:9px 15px;border-radius:99px;font-size:14px;font-weight:600;background:var(--g);border:1px solid var(--gb);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.chips button.on{background:var(--ac);color:var(--ax);border-color:var(--ac)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 2px;border-top:1px solid var(--gb)}
+.row:first-of-type{border-top:0}
+.x{color:var(--m);font-size:20px;padding:4px 8px}
+input.q,select.q{width:100%;font:inherit;font-size:16px;padding:14px 16px;border-radius:18px;border:1px solid var(--gb);background:var(--g);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:var(--t);margin-bottom:12px;outline:0;-webkit-appearance:none;appearance:none}
+nav{position:fixed;left:0;right:0;bottom:0;padding:0 16px calc(12px + env(safe-area-inset-bottom,0px))}
+nav div{max-width:420px;margin:auto;display:flex;padding:6px;border-radius:30px}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:24px;font-size:11px;font-weight:600;color:var(--m)}
+nav button.on{color:var(--ac);background:rgba(255,255,255,.28)}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.stats{display:flex;gap:8px;margin-bottom:14px}.stats div{flex:1;text-align:center}
+.stats b{display:block;font-size:21px;letter-spacing:-.01em}
+.rec{display:flex;gap:12px}.rec i{width:5px;border-radius:9px;flex:none}
+.rec b{font-size:19px}.rec p{margin:4px 0 0;font-size:15px;line-height:1.45}
+.up i{background:#22a559}.hold i{background:#3b82f6}.down i{background:#f59e0b}
+.aitxt{white-space:pre-wrap;font-size:15px;line-height:1.5;margin-top:12px}
+.pr{color:var(--ac);font-weight:700}
+svg.ch{width:100%;height:auto}
+</style>
+</head>
+<body>
+<main id="v"></main>
+<nav><div class="glass" id="n"></div></nav>
+<script>
+var G={
+"Klatka":["Wyciskanie sztangi leżąc","Wyciskanie sztangi na skosie (góra)","Wyciskanie sztangi na skosie w dół","Wyciskanie hantli leżąc","Wyciskanie hantli na skosie","Wyciskanie hantli neutralnym chwytem","Rozpiętki z hantlami","Rozpiętki na skosie","Rozpiętki na bramie (crossover)","Crossover z dołu do góry","Butterfly (maszyna)","Wyciskanie na maszynie (płasko)","Wyciskanie na maszynie (skos)","Wyciskanie na suwnicy Smitha","Wyciskanie na wyciągach siedząc","Floor press","Pompki","Pompki z nogami na podwyższeniu","Dipy na poręczach (klatka)","Pullover z hantlą"],
+"Plecy":["Martwy ciąg","Martwy ciąg sumo","Rack pull","Podciąganie nachwytem","Podciąganie podchwytem","Podciąganie neutralnym chwytem","Podciąganie z asystą (maszyna)","Wiosłowanie sztangą","Wiosłowanie sztangą podchwytem","Wiosłowanie hantlą jednorącz","Wiosłowanie hantlami w opadzie","Wiosłowanie T-bar","Wiosłowanie na maszynie","Wiosłowanie na wyciągu dolnym","Wiosłowanie z podparciem klatki","Ściąganie drążka do klatki","Ściąganie wąskim uchwytem","Ściąganie jednorącz na wyciągu","Pullover na wyciągu (proste ręce)","Szrugsy ze sztangą","Szrugsy z hantlami","Prostowanie tułowia (ławka rzymska)"],
+"Barki":["Wyciskanie sztangi nad głowę (OHP)","Wyciskanie hantli siedząc","Wyciskanie hantli stojąc","Wyciskanie Arnolda","Wyciskanie na maszynie (barki)","Wyciskanie na suwnicy Smitha","Push press","Landmine press","Wyciskanie kettlebell","Unoszenie hantli bokiem","Unoszenie bokiem na wyciągu","Unoszenie bokiem na maszynie","Unoszenie hantli w przód","Unoszenie talerza w przód","Unoszenie hantli w opadzie","Odwrotne rozpiętki (maszyna)","Odwrotne rozpiętki na wyciągach","Face pull","Podciąganie sztangi wzdłuż tułowia","Y-raise"],
+"Biceps":["Uginanie ze sztangą prostą","Uginanie ze sztangą łamaną","Uginanie hantli stojąc","Uginanie hantli naprzemiennie","Uginanie młotkowe","Uginanie młotkowe na linkach","Uginanie na ławce skośnej","Modlitewnik ze sztangą","Modlitewnik z hantlą","Uginanie koncentryczne","Uginanie na wyciągu dolnym","Uginanie na wyciągu górnym","Uginanie Zottmana","Spider curl","Drag curl","Uginanie na maszynie"],
+"Triceps":["Wyciskanie francuskie sztangą","Wyciskanie francuskie hantlami","Wyciskanie francuskie leżąc (łamana)","Prostowanie na wyciągu (drążek)","Prostowanie na wyciągu (linka)","Prostowanie jednorącz na wyciągu","Prostowanie podchwytem na wyciągu","Wyciskanie wąskim chwytem","Dipy na poręczach (triceps)","Dipy na ławce","Dipy na maszynie","Prostowanie hantli zza głowy","Prostowanie zza głowy na wyciągu","Kickback","Pompki diamentowe","JM press"],
+"Przedramiona":["Uginanie nadgarstków podchwytem","Uginanie nadgarstków nachwytem","Uginanie nadgarstków za plecami","Uginanie sztangi nachwytem","Odwrócone uginanie hantli","Spacer farmera","Zwis na drążku","Roller na nadgarstki","Chwyt talerza (pinch)","Ściskacz do dłoni"],
+"Brzuch":["Brzuszki","Brzuszki na wyciągu","Brzuszki na maszynie","Brzuszki na ławce skośnej","Unoszenie nóg w zwisie","Unoszenie kolan w zwisie","Unoszenie nóg leżąc","Toes to bar","Plank","Plank boczny","Allahy na wyciągu","Ab wheel","Russian twist","Rowerek","Dead bug","Hollow hold","V-ups","Skłony boczne z hantlą","Drwal na wyciągu","Pallof press","Mountain climbers"],
+"Czworogłowe":["Przysiad ze sztangą","Przysiad przedni","Przysiad z pauzą","Przysiad na suwnicy Smitha","Przysiad goblet","Przysiad bułgarski","Przysiad zercher","Hack przysiad","Przysiad na maszynie","Wypychanie na suwnicy","Wypychanie jednonóż","Prostowanie nóg na maszynie","Wykroki w miejscu","Wykroki chodzone","Wykroki w tył","Wejścia na podwyższenie","Sissy squat","Pistol squat"],
+"Dwugłowe uda":["Martwy ciąg rumuński (RDL)","RDL z hantlami","RDL na jednej nodze","Martwy ciąg na prostych nogach","Uginanie nóg leżąc","Uginanie nóg siedząc","Uginanie nóg stojąc jednonóż","Uginanie na wyciągu","Uginanie nóg na piłce","Good morning","Glute-ham raise","Nordic curl","Hyperextension (nogi)"],
+"Pośladki":["Hip thrust ze sztangą","Hip thrust na maszynie","Hip thrust jednonóż","Mostek biodrowy","Frog pump","Przysiad sumo","Wykroki chodzone (pośladki)","Step-up na wysoką skrzynię","Odwodzenie na wyciągu","Odwodzenie na maszynie","Przywodzenie na maszynie","Kickback na wyciągu","Kickback na maszynie","Pull-through na wyciągu","Wyprosty bioder 45°","Clamshell z gumą"],
+"Łydki":["Wspięcia stojąc (maszyna)","Wspięcia na suwnicy","Wspięcia siedząc","Wspięcia na jednej nodze","Wspięcia ze sztangą (Smith)","Donkey calf raise","Wspięcia na schodku","Wspięcia na piszczele (tibialis)","Skakanka"],
+"Kark":["Uginanie karku z talerzem","Wyprost karku z talerzem","Boczne uginanie karku","Neck harness"]
+};
+var BIG=["Czworogłowe","Dwugłowe uda","Pośladki","Plecy","Łydki"],RG={"5–8":[5,8],"8–12":[8,12],"12–15":[12,15]};
+var EXG={},GN=Object.keys(G);
+GN.forEach(function(g){G[g].forEach(function(e){EXG[e]=g})});
+var S={w:[],cur:[],tab:"t",ex:G.Klatka[0],lg:"Klatka",q:"",pe:null,del:null,rg:"8–12",ai:{},busy:0},AIs=null,LA=[];
+try{var o=JSON.parse(localStorage.getItem("gym1")||"null");if(o){S.w=o.w||[];S.cur=o.cur||[];if(o.ex&&EXG[o.ex])S.ex=o.ex;if(o.rg&&RG[o.rg])S.rg=o.rg}}catch(e){}
+S.lg=EXG[S.ex];
+function save(){try{localStorage.setItem("gym1",JSON.stringify({w:S.w,cur:S.cur,ex:S.ex,rg:S.rg}))}catch(e){}}
+function $(s){return document.querySelector(s)}
+function e1(s){return s.kg*(1+s.r/30)}
+function fd(d){return new Date(d).toLocaleDateString("pl-PL",{day:"numeric",month:"short"})}
+function sess(ex){var a=[];S.w.forEach(function(w){var s=w.s.filter(function(x){return x.ex==ex});if(s.length)a.push({d:w.d,s:s})});return a}
+function pr(ex){var m=0;S.w.forEach(function(w){w.s.forEach(function(x){if(x.ex==ex&&x.kg>m)m=x.kg})});return m}
+function go(t){S.tab=t;R();window.scrollTo(0,0)}
+function pick(ex){S.ex=ex;S.lg=EXG[ex];S.q="";save();go("t")}
+function st(id,d){var el=$("#"+id),v=parseFloat((el.value||"0").replace(",","."))||0;el.value=Math.max(0,Math.round((v+d)*100)/100)}
+function add(){var kg=parseFloat($("#kg").value.replace(",",".")),r=parseInt($("#r").value,10);if(isNaN(kg))kg=0;if(!(r>0))return;S.cur.push({ex:S.ex,kg:kg,r:r});save();R()}
+function rm(i){S.cur.splice(i,1);save();R()}
+function fin(){if(!S.cur.length)return;S.w.push({id:Date.now(),d:new Date().toISOString(),s:S.cur});S.cur=[];save();go("h")}
+function delw(id){if(S.del!==id){S.del=id;R();return}S.w=S.w.filter(function(w){return w.id!==id});S.del=null;save();R()}
+function opts(a,v){return a.map(function(x){return'<option'+(x==v?' selected':'')+'>'+x+'</option>'}).join("")}
+function stp(id,lab,v,d,ph){return'<div class="sg"><div class="lbl">'+lab+'</div><div class="step"><button class="rb" onclick="st(\''+id+'\',-'+d+')">−</button><input id="'+id+'" type="text" inputmode="decimal" placeholder="'+ph+'" value="'+v+'"><button class="rb" onclick="st(\''+id+'\','+d+')">+</button></div></div>'}
+function vTrain(){
+var ss=sess(S.ex),l=ss.length?ss[ss.length-1]:null,p=pr(S.ex),ls=S.cur.filter(function(x){return x.ex==S.ex}),pre=ls.length?ls[ls.length-1]:(l?l.s[l.s.length-1]:null),vol=0,by={},ord=[];
+S.cur.forEach(function(x,i){vol+=x.kg*x.r;if(!by[x.ex]){by[x.ex]=[];ord.push(x.ex)}by[x.ex].push([x,i])});
+var h='<div class="top"><h1>Trening</h1><span class="mut">'+S.cur.length+' serii · '+Math.round(vol)+' kg</span></div>';
+if(ord.length)h+='<div class="chips">'+ord.map(function(e,i){return'<button class="'+(e==S.ex?'on':'')+'" onclick="pick(LA['+i+'])">'+e+'</button>'}).join("")+'</div>';
+LA=ord.slice();
+h+='<div class="glass pad"><div class="lbl">'+EXG[S.ex]+'</div><div class="exn">'+S.ex+'</div><button class="lnk" onclick="go(\'l\')">Zmień ćwiczenie</button><p class="mut" style="margin:10px 0 0">'+(l?'Ostatnio ('+fd(l.d)+'): '+l.s.map(function(x){return x.kg+'×'+x.r}).join(", ")+' · rekord <span class="pr">'+p+' kg</span>':'Pierwszy raz? Zacznij od lekkiego ciężaru.')+'</p></div>';
+h+='<div class="glass pad">'+stp("kg","Ciężar (kg)",pre?pre.kg:"",2.5,"0")+stp("r","Powtórzenia",pre?pre.r:"",1,"0")+'<button class="pri" onclick="add()">Dodaj serię</button></div>';
+if(ord.length){h+='<div class="glass pad">';ord.forEach(function(e){h+='<div class="lbl" style="margin:8px 0 2px">'+e+'</div>';by[e].forEach(function(a,k){h+='<div class="row"><span>'+(k+1)+'. <b>'+a[0].kg+' kg × '+a[0].r+'</b></span><button class="x" onclick="rm('+a[1]+')">✕</button></div>'})});h+='</div><button class="glass sec" onclick="fin()">Zakończ i zapisz trening</button>'}
+return h}
+function vLib(){
+return'<div class="top"><h1>Ćwiczenia</h1><span class="mut">'+Object.keys(EXG).length+' w bazie</span></div><input class="q" id="q" type="search" placeholder="Szukaj ćwiczenia…" value="'+S.q.replace(/"/g,"")+'" oninput="S.q=this.value;lst()"><div class="chips">'+GN.map(function(g){return'<button class="'+(g==S.lg&&!S.q?'on':'')+'" onclick="S.lg=\''+g+'\';S.q=\'\';R()">'+g+'</button>'}).join("")+'</div><div class="glass pad" style="padding:6px 16px" id="lst"></div>'}
+function lst(){var q=S.q.toLowerCase(),a=[];
+if(q){GN.forEach(function(g){G[g].forEach(function(e){if(e.toLowerCase().indexOf(q)>-1)a.push([g,e])})})}else G[S.lg].forEach(function(e){a.push([S.lg,e])});
+LA=a.map(function(x){return x[1]});
+$("#lst").innerHTML=a.length?a.map(function(x,i){var p=pr(x[1]);return'<div class="row" onclick="pick(LA['+i+'])"><span>'+x[1]+(q?'<br><span class="mut">'+x[0]+'</span>':'')+'</span><span class="mut">'+(p?'<span class="pr">'+p+' kg</span>':(x[1]==S.ex?'●':'›'))+'</span></div>'}).join(""):'<p class="mut">Nic nie znaleziono.</p>'}
+function an(ex){var ss=sess(ex);if(!ss.length)return null;var r=RG[S.rg],lo=r[0],hi=r[1],L=ss[ss.length-1],top=Math.max.apply(null,L.s.map(function(x){return x.kg})),ts=L.s.filter(function(x){return x.kg==top}),mr=Math.min.apply(null,ts.map(function(x){return x.r})),inc=BIG.indexOf(EXG[ex])>-1?5:2.5,note=ss.length<2?" Zapisz kilka treningów, a podpowiedzi będą trafniejsze.":"",stag=false;
+if(ss.length>=3){var b=ss.slice(-3).map(function(e){return Math.max.apply(null,e.s.map(e1))});stag=b[2]<=b[0]}
+if(mr>=hi)return{k:"up",t:"Zwiększ ciężar",d:"Wszystkie serie na "+top+" kg zrobiłeś na "+hi+"+ powtórzeń. Spróbuj "+(top+inc)+" kg i celuj w "+lo+"–"+(lo+2)+" powtórzeń."+note};
+if(mr<lo)return{k:"down",t:"Zmniejsz ciężar",d:"Najsłabsza seria to "+mr+" powt. na "+top+" kg, czyli poniżej zakresu "+lo+"–"+hi+". Wróć do "+Math.max(0,top-inc)+" kg i dobuduj powtórzenia."+note};
+if(stag)return{k:"hold",t:"Stagnacja",d:"Od 3 treningów szacowany max nie rośnie. Zrób lżejszy trening (−10% ciężaru), zadbaj o sen i regenerację albo zmień wariant ćwiczenia."};
+return{k:"hold",t:"Zostań przy ciężarze",d:"Ostatnio "+top+" kg, najsłabsza seria "+mr+" powt. Dobij do "+hi+" powtórzeń we wszystkich seriach, wtedy dodaj "+inc+" kg."+note}}
+function askAI(){if(!AIs||S.busy)return;var ex=S.pe,ss=sess(ex).slice(-8),r=RG[S.rg];S.busy=1;S.ai[ex]="";R();
+var p="Jesteś doświadczonym trenerem siłowym. Ćwiczenie: "+ex+". Zakres powtórzeń docelowy: "+r[0]+"–"+r[1]+". Historia ostatnich sesji (ciężar×powtórzenia):\n"+ss.map(function(e){return fd(e.d)+": "+e.s.map(function(x){return x.kg+"×"+x.r}).join(", ")}).join("\n")+"\nOceń progres. Powiedz, czy zwiększyć ciężar, zostać przy nim czy zmniejszyć, podaj konkretny ciężar i schemat serii na następny trening. Maksymalnie 4 zdania, po polsku, zwykły tekst bez formatowania.";
+AIs(p,{onText:function(o){S.ai[ex]=o.text;var el=$("#ai");if(el)el.textContent=o.text}}).then(function(x){S.ai[ex]=x.text}).catch(function(e){S.ai[ex]=e&&e.code=="rate_limited"?"Za dużo zapytań. Spróbuj za chwilę.":"Nie udało się pobrać analizy.";if(e&&e.code=="not_granted")AIs=null}).then(function(){S.busy=0;R()})}
+function vProg(){
+var exs=[];S.w.forEach(function(w){w.s.forEach(function(x){if(exs.indexOf(x.ex)<0)exs.push(x.ex)})});
+var h='<div class="top"><h1>Postępy</h1></div>';
+if(!exs.length)return h+'<div class="glass pad mut">Zapisz pierwszy trening, a tu pojawi się wykres i podpowiedź, czy zwiększyć ciężar.</div>';
+if(!S.pe||exs.indexOf(S.pe)<0)S.pe=exs.indexOf(S.ex)>-1?S.ex:exs[0];
+var pts=sess(S.pe).map(function(e){return{d:e.d,v:Math.max.apply(null,e.s.map(e1)),k:Math.max.apply(null,e.s.map(function(x){return x.kg}))}}),a=an(S.pe);
+h+='<select class="q" onchange="S.pe=this.value;R()">'+opts(exs,S.pe)+'</select><div class="chips">'+Object.keys(RG).map(function(k){return'<button class="'+(k==S.rg?'on':'')+'" onclick="S.rg=\''+k+'\';save();R()">'+k+' powt.</button>'}).join("")+'</div>';
+h+='<div class="glass pad rec '+a.k+'"><i></i><div><div class="lbl">Podpowiedź na następny trening</div><b>'+a.t+'</b><p>'+a.d+'</p></div></div>';
+if(AIs)h+='<div class="glass pad"><button class="pri" onclick="askAI()"'+(S.busy?' disabled style="opacity:.6"':'')+'>'+(S.busy?'Analizuję…':'✦ Analiza AI')+'</button><div class="aitxt" id="ai"></div></div>';
+var mx=Math.max.apply(null,pts.map(function(p){return p.v})),mn=Math.min.apply(null,pts.map(function(p){return p.v})),f=pts[0].v,l=pts[pts.length-1].v,W=320,H=150,pl=30,pb=22,pt=10,rg=(mx-mn)||1;
+function X(i){return pts.length==1?(W+pl)/2:pl+i*(W-pl-8)/(pts.length-1)}
+function Y(v){return mx==mn?(H-pb+pt)/2:H-pb-(v-mn)/rg*(H-pb-pt)}
+var line=pts.map(function(p,i){return X(i)+","+Y(p.v)}).join(" ");
+var svg='<svg class="ch" viewBox="0 0 '+W+' '+H+'"><polygon points="'+X(0)+','+(H-pb)+' '+line+' '+X(pts.length-1)+','+(H-pb)+'" fill="var(--ac)" opacity=".12"/><text x="0" y="'+(Y(mx)+4)+'" font-size="11" fill="var(--m)">'+Math.round(mx)+'</text>'+(mx!=mn?'<text x="0" y="'+(Y(mn)+4)+'" font-size="11" fill="var(--m)">'+Math.round(mn)+'</text>':'')+'<polyline points="'+line+'" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round"/>'+pts.map(function(p,i){return'<circle cx="'+X(i)+'" cy="'+Y(p.v)+'" r="4" fill="var(--ac)"/>'}).join("")+'<text x="'+pl+'" y="'+(H-5)+'" font-size="11" fill="var(--m)">'+fd(pts[0].d)+'</text>'+(pts.length>1?'<text x="'+W+'" y="'+(H-5)+'" font-size="11" text-anchor="end" fill="var(--m)">'+fd(pts[pts.length-1].d)+'</text>':'')+'</svg>';
+var dl=Math.round((l-f)*10)/10;
+h+='<div class="glass pad"><div class="stats"><div><b>'+pr(S.pe)+' kg</b><span class="mut">rekord</span></div><div><b>'+Math.round(l)+' kg</b><span class="mut">szac. 1RM</span></div><div><b>'+(dl>0?'+':'')+dl+'</b><span class="mut">zmiana</span></div></div>'+svg+'<p class="mut" style="margin:6px 0 0">Szacowany max na 1 powtórzenie w każdym treningu (wzór Epleya).</p></div>';
+h+='<div class="glass pad" style="padding:6px 16px">'+pts.slice().reverse().map(function(p){return'<div class="row"><span>'+fd(p.d)+'</span><span class="mut">max '+p.k+' kg · 1RM ≈ '+Math.round(p.v)+'</span></div>'}).join("")+'</div>';
+return h}
+function vHist(){
+var h='<div class="top"><h1>Historia</h1><span class="mut">'+S.w.length+' treningów</span></div>';
+if(!S.w.length)return h+'<div class="glass pad mut">Brak zapisanych treningów.</div>';
+S.w.slice().reverse().forEach(function(w){var vol=0,by={},ord=[];w.s.forEach(function(x){vol+=x.kg*x.r;if(!by[x.ex]){by[x.ex]=[];ord.push(x.ex)}by[x.ex].push(x.kg+'×'+x.r)});
+h+='<div class="glass pad"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">'+new Date(w.d).toLocaleDateString("pl-PL",{weekday:"long",day:"numeric",month:"long"})+'</b><button class="lnk" onclick="delw('+w.id+')" style="font-size:14px">'+(S.del===w.id?'Na pewno?':'Usuń')+'</button></div><p class="mut" style="margin:2px 0 6px">'+w.s.length+' serii · objętość '+Math.round(vol).toLocaleString("pl-PL")+' kg</p>'+ord.map(function(e){return'<div class="row"><span>'+e+'</span><span class="mut">'+by[e].join(", ")+'</span></div>'}).join("")+'</div>'});
+return h}
+function R(){
+var I={t:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',l:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',p:'<path d="M4 18l5-6 4 3 7-9"/>',h:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'},T=[["t","Trening"],["l","Ćwiczenia"],["p","Postępy"],["h","Historia"]];
+$("#n").innerHTML=T.map(function(t){return'<button class="'+(t[0]==S.tab?'on':'')+'" onclick="go(\''+t[0]+'\')"><svg viewBox="0 0 24 24">'+I[t[0]]+'</svg>'+t[1]+'</button>'}).join("");
+$("#v").innerHTML=({t:vTrain,l:vLib,p:vProg,h:vHist})[S.tab]();
+if(S.tab=="l")lst();
+if(S.tab=="p"){var a=$("#ai");if(a)a.textContent=S.ai[S.pe]||""}}
+R();
+try{if(window.claude&&claude.use)claude.use("sample").then(function(s){AIs=s||null;if(AIs&&S.tab=="p")R()}).catch(function(){})}catch(e){}
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function (err) {
+      console.warn('Nie udało się zarejestrować service workera:', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
